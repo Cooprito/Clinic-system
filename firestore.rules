@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{d}/documents {
+    function mem() { return request.auth != null && exists(/databases/$(d)/documents/members/$(request.auth.uid)); }
+    function me()  { return get(/databases/$(d)/documents/members/$(request.auth.uid)).data; }
+    function adm() { return mem() && me().role == 'admin'; }
+    function mine(t) { return t in me().titles; }
+    function see(r) { return adm() || r.by == request.auth.uid || r.assignee == request.auth.uid || mine(r.title); }
+
+    match /members/{u}  { allow read: if mem(); allow write: if adm(); }
+    match /settings/{s} { allow read: if mem(); allow write: if adm(); }
+    match /patients/{p} { allow read, create, update: if mem(); allow delete: if adm(); }
+    match /cases/{c} {
+      allow read:   if mem() && see(resource.data);
+      allow create: if mem() && (adm() || (mine(request.resource.data.title) && request.resource.data.by == request.auth.uid));
+      allow update: if mem() && see(resource.data) && (adm() || mine(request.resource.data.title) || request.resource.data.title == resource.data.title);
+      allow delete: if mem() && (adm() || resource.data.by == request.auth.uid);
+    }
+  }
+}

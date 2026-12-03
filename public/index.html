@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dental Case Monitor</title>
+<style>
+:root{--bg:#f4f6f8;--sf:#fff;--tx:#17202a;--mu:#5d6b7a;--bd:#dde3ea;--ac:#0b7a75;--rd:#c0392b;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#10161c;--sf:#18212a;--tx:#e8edf2;--mu:#93a1b0;--bd:#2a3744;--ac:#3cc1b8;--rd:#ff7b6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{position:sticky;top:0;z-index:20;background:var(--sf);border-bottom:1px solid var(--bd)}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 14px;max-width:980px;margin:auto;flex-wrap:wrap}
+#who{color:var(--mu);font-size:13px}#who a{color:var(--ac);cursor:pointer}
+nav{display:flex;gap:4px;overflow-x:auto;padding:0 10px;max-width:980px;margin:auto}
+nav button{border:0;background:none;color:var(--mu);padding:9px 12px;font:inherit;border-bottom:3px solid transparent;cursor:pointer}
+nav button.on{color:var(--ac);border-color:var(--ac);font-weight:600}
+main{max-width:980px;margin:auto;padding:14px}h2{font-size:17px;margin:0}h3{margin:0 0 8px}h4{margin:14px 0 6px}
+.mu{color:var(--mu);font-size:13px}.hd{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px}
+.card,.row,.tile,.md{background:var(--sf);border:1px solid var(--bd);border-radius:12px}
+.card{padding:14px;margin-bottom:12px}.card.c{max-width:400px;margin:40px auto}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;margin-bottom:6px;cursor:pointer;flex-wrap:wrap}.card .row{cursor:default}.r{text-align:right}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:12px}.tile{padding:12px}.tile b{display:block;font-size:26px}.tile span{color:var(--mu);font-size:13px}
+.chip{display:inline-block;border:1px solid var(--bd);border-radius:99px;padding:1px 9px;font-size:12px;background:var(--bg)}.chip.rd{color:var(--rd);border-color:var(--rd)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips a{cursor:pointer;color:var(--rd)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+button{font:inherit;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:8px;padding:7px 12px;cursor:pointer}button.pri{background:var(--ac);border-color:var(--ac);color:#fff}button.ghost{color:var(--rd)}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;width:100%;min-width:0}.bar input,.bar select{width:auto;flex:1}
+.fld{display:block;font-size:12px;color:var(--mu)}.fld input,.fld select,.fld textarea{margin-top:3px;font-size:15px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0}.chk input{width:auto}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:10px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:14px 10px}
+.md{width:100%;max-width:700px;padding:16px}.note{border-left:3px solid var(--ac);padding:4px 10px;margin:6px 0;white-space:pre-wrap}
+#t{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}#t.show{opacity:1}
+</style></head><body>
+<header><div class="top"><b>🦷 Dental Case Monitor</b><span id="who"></span></div><nav id="nav"></nav></header>
+<main id="v"><p class="mu">Loading…</p></main><div id="m"></div><div id="t"></div>
+<script type="module">
+import{initializeApp,deleteApp}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import{getAnalytics}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
+import{getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged,updatePassword}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,query,where,onSnapshot,arrayUnion}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+// Firebase web-app configuration (Project settings > Your apps)
+const cfg={
+ apiKey:"AIzaSyDGD00V7OATptLpDsTl0tz79tSPLQAFCUA",
+ authDomain:"dental-clinic-b3c56.firebaseapp.com",
+ projectId:"dental-clinic-b3c56",
+ storageBucket:"dental-clinic-b3c56.firebasestorage.app",
+ messagingSenderId:"1037469453273",
+ appId:"1:1037469453273:web:793f19df63d3a7ae4da7c8",
+ measurementId:"G-67Z7FCXJRW"
+};
+const app=initializeApp(cfg),analytics=getAnalytics(app),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const DEF=["Restorative","Endodontist","Prosthodontist","Pedodontist","Surgeon","Digital","Orthodontist"];
+const CT={Restorative:"Restorative",Endodontist:"Endodontics",Prosthodontist:"Prosthodontics",Pedodontist:"Pedodontics",Surgeon:"Surgery",Digital:"Digital",Orthodontist:"Orthodontics"},ct=t=>CT[t]||t;
+const ST=["Planned","In treatment","Awaiting lab","Awaiting review","Completed","On hold"];
+const S={tab:"dash",titles:DEF,members:[],patients:[],cases:[],me:null,pt:null,fs:"",pq:""};let unsubs=[];
+const EM=u=>u+"@casemonitor.app",isA=()=>S.me&&S.me.role==="admin",myT=()=>(S.me&&S.me.titles)||[];
+const nm=id=>(S.members.find(m=>m.id===id)||{}).name||"—";
+function toast(t){const e=$("t");e.textContent=t;e.className="show";clearTimeout(toast.h);toast.h=setTimeout(()=>e.className="",2800)}
+const modal=h=>{$("m").innerHTML=`<div class="ov" data-a="ovl"><div class="md">${h}</div></div>`},closeM=()=>{$("m").innerHTML=""};
+function F(f,v){const[k,l,t,o]=f,val=v==null?"":v,id="f_"+k;let c;
+ if(t==="sel")c=`<select id="${id}"><option value="">—</option>${o.map(x=>{const[a,b]=Array.isArray(x)?x:[x,x];return `<option value="${esc(a)}"${a===val?" selected":""}>${esc(b)}</option>`}).join("")}</select>`;
+ else if(t==="ta")c=`<textarea id="${id}" rows="2">${esc(val)}</textarea>`;
+ else c=`<input id="${id}" type="${t==="date"?"date":t==="num"?"number":"text"}" value="${esc(val)}">`;
+ return `<label class="fld">${l}${c}</label>`}
+const CF=()=>[["title","Case type","sel",[]],["assignee","Assigned to","sel",S.members.map(m=>[m.id,m.name])],["status","Status","sel",ST],["priority","Priority","sel",["Routine","Urgent"]],["teeth","Tooth / area"],["nextVisit","Next visit","date"],["complaint","Chief complaint","ta"],["diagnosis","Diagnosis","ta"],["plan","Treatment plan","ta"]];
+const PF=()=>[["pid","File no. / initials"],["age","Age","num"],["sex","Sex","sel",["Female","Male"]],["alerts","Allergies / medical alerts","ta"]];
+
+// ---------- auth ----------
+onAuthStateChanged(auth,async u=>{unsubs.forEach(f=>f());unsubs=[];S.me=null;
+ if(!u){$("nav").innerHTML="";$("who").textContent="";
+  $("v").innerHTML='<section class="card c"><h2>Sign in</h2><div class="g"><label class="fld">Username<input id="lu" autocomplete="username" autocapitalize="none"></label><label class="fld">Password<input id="lp" type="password" autocomplete="current-password"></label></div><button class="pri" data-a="login">Sign in</button></section>';return}
+ try{const s=await getDoc(doc(db,"members",u.uid));
+  if(!s.exists()){$("nav").innerHTML="";$("who").textContent="";$("v").innerHTML='<section class="card c"><h2>No access</h2><p class="mu">This account isn’t set up yet. Ask the admin.</p><button data-a="out">Sign out</button></section>';return}
+  S.me={id:u.uid,...s.data()};S.tk=JSON.stringify(myT());start()}catch(e){toast("Couldn’t load your account: "+e.code)}});
+function sub(q,fn){unsubs.push(onSnapshot(q,s=>fn(s.docs.map(d=>({id:d.id,...d.data()}))),e=>toast("Data error: "+e.code)))}
+function start(){
+ sub(collection(db,"members"),r=>{S.members=r;const me=r.find(x=>x.id===S.me.id);if(me){S.me={...S.me,...me};if(!isA()&&JSON.stringify(myT())!==S.tk)location.reload()}draw()});
+ unsubs.push(onSnapshot(doc(db,"settings","titles"),s=>{const l=s.exists()&&s.data().list;S.titles=l&&l.length?l:DEF;draw()}));
+ sub(collection(db,"patients"),r=>{S.patients=r;draw()});
+ if(isA())sub(collection(db,"cases"),r=>{S.cases=r;draw()});
+ else{const parts={},set=(k,r)=>{parts[k]=r;S.cases=[...new Map(Object.values(parts).flat().map(c=>[c.id,c])).values()];draw()};
+  ["assignee","by"].forEach(f=>sub(query(collection(db,"cases"),where(f,"==",S.me.id)),r=>set(f,r)));
+  myT().forEach(t=>sub(query(collection(db,"cases"),where("title","==",t)),r=>set("t:"+t,r)))}}
+
+// ---------- views ----------
+function draw(){if(!S.me)return;
+ $("who").innerHTML=`${esc(S.me.name||"")}${myT().length?" · "+esc(myT().join(", ")):""}${isA()?" · Admin":""} · <a data-a="pw">Password</a> · <a data-a="out">Sign out</a>`;
+ const T=[["dash","Dashboard"],["pts","Patients"],["cases","Cases"]].concat(isA()?[["team","Team"]]:[]);
+ $("nav").innerHTML=T.map(([k,l])=>`<button data-a="tab" data-i="${k}" class="${S.tab===k?"on":""}">${l}</button>`).join("");
+ $("v").innerHTML=({dash,pts:()=>S.pt?ptFile():ptList(),cases:casesV,team:teamV})[S.tab]()}
+function dash(){const t=today(),act=S.cases.filter(c=>c.status!=="Completed"),od=act.filter(c=>c.nextVisit&&c.nextVisit<t),ur=act.filter(c=>c.priority==="Urgent");
+ const tile=(n,l)=>`<div class="tile"><b>${n}</b><span>${l}</span></div>`;
+ const att=[...ur.map(c=>[c,"urgent"]),...od.map(c=>[c,"follow-up overdue ("+c.nextVisit+")"])].slice(0,12);
+ return `<div class="tiles">${tile(act.length,"Active cases")}${tile(act.filter(c=>c.assignee===S.me.id).length,"Assigned to me")}${tile(ur.length,"Urgent")}${tile(od.length,"Overdue follow-ups")}</div>
+ <section class="card"><h2>Needs attention</h2>${att.map(([c,w])=>`<div class="row" data-a="case" data-i="${esc(c.id)}"><span><b>${esc(c.pid)}</b> · ${esc(w)}</span></div>`).join("")||'<p class="mu">Nothing urgent or overdue.</p>'}</section>
+ <section class="card"><h2>Active cases by case type</h2>${S.titles.map(x=>`<div class="row"><span>${esc(ct(x))}</span><b>${act.filter(c=>c.title===x).length}</b></div>`).join("")}</section>`}
+const rows=pid=>{const L=S.cases.filter(c=>pid?c.patientId===pid:(!S.fs||c.status===S.fs)).sort((a,b)=>(b.priority==="Urgent")-(a.priority==="Urgent")||(a.nextVisit||"9").localeCompare(b.nextVisit||"9"));
+ return L.map(c=>`<div class="row" data-a="case" data-i="${esc(c.id)}"><div><b>${esc(c.pid)}</b> <span class="chip">${esc(ct(c.title))}</span>${c.priority==="Urgent"?' <span class="chip rd">Urgent</span>':""}<div class="mu">${esc((c.teeth?"Tooth "+c.teeth+" · ":"")+(c.diagnosis||c.complaint||""))}</div></div><div class="r"><span class="chip">${esc(c.status)}</span><div class="mu">${esc(c.assignee?nm(c.assignee):"Unassigned")}${c.nextVisit?" · next "+esc(c.nextVisit):""}</div></div></div>`).join("")||'<p class="mu">No cases to show.</p>'};
+const casesV=()=>`<div class="hd"><h2>All cases</h2><span class="mu">Add procedures from a patient file</span></div><div class="bar"><select id="fs"><option value="">All statuses</option>${ST.map(s=>`<option${s===S.fs?" selected":""}>${s}</option>`).join("")}</select></div>${rows()}`;
+const ptRows=()=>{const q=S.pq.toLowerCase();return S.patients.filter(p=>!q||String(p.pid).toLowerCase().includes(q)).sort((a,b)=>String(a.pid).localeCompare(String(b.pid))).map(p=>{const n=S.cases.filter(c=>c.patientId===p.id).length;return `<div class="row" data-a="pt" data-i="${esc(p.id)}"><div><b>${esc(p.pid)}</b>${p.alerts?' <span class="chip rd">⚠ alert</span>':""}<div class="mu">${esc([p.age&&p.age+"y",p.sex].filter(Boolean).join(" · "))}</div></div><span class="chip">${n} procedure${n===1?"":"s"}</span></div>`}).join("")||'<p class="mu">No patient files yet.</p>'};
+const ptList=()=>`<div class="hd"><h2>Patients</h2><button class="pri" data-a="newpt">+ New patient</button></div><div class="bar"><input id="pq" placeholder="Search file no. / initials…" value="${esc(S.pq)}"></div><div id="pl">${ptRows()}</div>`;
+function ptFile(){const p=S.patients.find(x=>x.id===S.pt);if(!p)return '<p class="mu">Loading…</p><button data-a="ptback">← Patients</button>';
+ return `<div class="bar"><button data-a="ptback">← Patients</button></div><section class="card"><div class="hd" style="margin:0"><h2>${esc(p.pid)}</h2><button data-a="editpt">Edit patient</button></div><p class="mu">${esc([p.age&&p.age+" years",p.sex].filter(Boolean).join(" · ")||"No age or sex recorded")}</p>${p.alerts?`<p><span class="chip rd">⚠ ${esc(p.alerts)}</span></p>`:""}</section><div class="hd"><h2>Procedures</h2><button class="pri" data-a="newcase">+ Add procedure</button></div>${rows(p.id)}`}
+function teamV(){
+ const cb=(g,id,sel)=>S.titles.map(x=>`<label class="chk"><input type="checkbox" data-g="${g}" data-i="${esc(id)}" value="${esc(x)}"${sel.includes(x)?" checked":""}> ${esc(x)} <span class="mu">→ ${esc(ct(x))}</span></label>`).join("");
+ return `<section class="card"><h2>Add a member</h2><div class="g"><label class="fld">Name<input id="nn"></label><label class="fld">Username<input id="nu" autocapitalize="none"></label><label class="fld">Temporary password<input id="np"></label></div>${cb("n","new",[])}<button class="pri" data-a="addmem">Create account</button></section>
+ <section class="card"><h2>Members</h2>${S.members.map(m=>`<div class="row"><div><b>${esc(m.name)}</b> <span class="mu">@${esc(m.username)}${m.role==="admin"?" · Admin":""}</span></div>${m.role==="admin"?"":`<div>${cb("m",m.id,m.titles||[])}<button class="ghost" data-a="rmmem" data-i="${esc(m.id)}">Remove</button></div>`}</div>`).join("")}</section>
+ <section class="card"><h2>Titles</h2><p class="mu">A member can only add cases of the case type matching their titles.</p><div class="chips">${S.titles.map((x,i)=>`<span class="chip">${esc(x)} <a data-a="rmt" data-i="${i}">✕</a></span>`).join("")}</div><div class="bar"><input id="nt2" placeholder="New title"><button data-a="addt">Add title</button></div></section>`}
+
+// ---------- cases & patients ----------
+const notes=n=>(n||[]).slice().reverse().map(x=>`<div class="note"><span class="mu">${esc(x.at)} · ${esc(nm(x.by))}</span><br>${esc(x.t)}</div>`).join("")||'<p class="mu">No notes yet.</p>';
+function openCase(id){const c=id?S.cases.find(x=>x.id===id):{status:"Planned",priority:"Routine",assignee:S.me.id};if(!c)return;
+ if(!id&&!S.pt){toast("Open a patient file first");return}
+ if(!id&&!isA()&&!myT().length){toast("Ask the admin to assign you a title first");return}
+ S.cur=c;const base=isA()?S.titles:myT(),fs=CF();fs[0][3]=(c.title&&!base.includes(c.title)?[...base,c.title]:base).map(x=>[x,ct(x)]);
+ const p=S.patients.find(x=>x.id===(c.patientId||S.pt))||{};
+ modal(`<h3>${id?"Procedure":"New procedure"}</h3><p class="mu"><b>${esc(p.pid)}</b>${p.alerts?" · ⚠ "+esc(p.alerts):""}</p><div class="g">${fs.filter(f=>f[2]!=="ta").map(f=>F(f,c[f[0]])).join("")}</div>${fs.filter(f=>f[2]==="ta").map(f=>F(f,c[f[0]])).join("")}<div class="bar"><button class="pri" data-a="savecase" data-i="${esc(id||"")}">Save</button>${id?`<button class="ghost" data-a="delcase" data-i="${esc(id)}">Delete</button>`:""}<button data-a="close">Close</button></div>${id?`<h4>Progress notes</h4><div id="nl">${notes(c.notes)}</div><textarea id="nt" rows="2" placeholder="Visit note, findings, next step…"></textarea><div class="bar"><button data-a="addnote" data-i="${esc(id)}">Add note</button></div>`:""}`)}
+async function saveCase(id){const o={};CF().forEach(f=>o[f[0]]=$("f_"+f[0]).value);
+ if(!o.title){toast("Choose a case type");return}
+ const P=S.patients.find(p=>p.id===(S.cur.patientId||S.pt));if(!P){toast("Open a patient file first");return}
+ o.pid=P.pid;o.patientId=P.id;
+ try{if(id)await updateDoc(doc(db,"cases",id),o);else await setDoc(doc(collection(db,"cases")),{...o,notes:[],by:S.me.id,created:today()});toast("Saved");closeM()}catch(e){toast("Not allowed: "+e.code)}}
+async function addNote(id){const t=$("nt").value.trim();if(!t)return;const c=S.cases.find(x=>x.id===id),n={at:today(),by:S.me.id,t};
+ try{await updateDoc(doc(db,"cases",id),{notes:arrayUnion(n)});c.notes=[...(c.notes||[]),n];$("nl").innerHTML=notes(c.notes);$("nt").value=""}catch(e){toast("Not allowed: "+e.code)}}
+function openPt(edit){const p=edit?S.patients.find(x=>x.id===S.pt):{},fs=PF();
+ modal(`<h3>${edit?"Edit patient":"New patient"}</h3><p class="mu">Use an ID or initials rather than the full name.</p><div class="g">${fs.filter(f=>f[2]!=="ta").map(f=>F(f,p[f[0]])).join("")}</div>${F(fs[3],p.alerts)}<div class="bar"><button class="pri" data-a="savept" data-i="${edit?"1":""}">Save</button><button data-a="close">Close</button></div>`)}
+async function savePt(edit){const o={};PF().forEach(f=>o[f[0]]=$("f_"+f[0]).value);if(!o.pid.trim()){toast("Add a file number or initials");return}
+ try{if(edit){await updateDoc(doc(db,"patients",S.pt),o);await Promise.all(S.cases.filter(c=>c.patientId===S.pt).map(c=>updateDoc(doc(db,"cases",c.id),{pid:o.pid})))}
+  else{const r=doc(collection(db,"patients"));await setDoc(r,{...o,by:S.me.id,created:today()});S.pt=r.id}
+  closeM();draw()}catch(e){toast("Not allowed: "+e.code)}}
+
+// ---------- team ----------
+async function addMember(){const u=$("nu").value.trim().toLowerCase(),p=$("np").value,n=$("nn").value.trim();
+ if(!/^[a-z0-9._-]{3,}$/.test(u)||p.length<6){toast("Username: 3+ letters/numbers. Password: 6+ characters.");return}
+ const titles=[...document.querySelectorAll('input[data-g="n"]:checked')].map(e=>e.value);
+ const sec=initializeApp(cfg,"sec"+Date.now()),sa=getAuth(sec);
+ try{const c=await createUserWithEmailAndPassword(sa,EM(u),p);
+  await setDoc(doc(db,"members",c.user.uid),{username:u,name:n||u,role:"member",titles});toast("Account created for "+u)}
+ catch(e){toast(e.code==="auth/email-already-in-use"?"That username already exists":"Couldn’t create account: "+e.code)}
+ try{await signOut(sa)}catch(e){}deleteApp(sec)}
+const saveTitles=l=>setDoc(doc(db,"settings","titles"),{list:l}).catch(e=>toast("Not allowed: "+e.code));
+
+// ---------- events ----------
+const ACT={
+ login:()=>signInWithEmailAndPassword(auth,EM($("lu").value.trim().toLowerCase()),$("lp").value).catch(()=>toast("Wrong username or password")),
+ out:()=>signOut(auth),tab:i=>{S.tab=i;if(i==="pts")S.pt=null;draw()},pt:i=>{S.pt=i;draw()},ptback:()=>{S.pt=null;draw()},
+ newpt:()=>openPt(),editpt:()=>openPt(1),savept:i=>savePt(!!i),case:i=>openCase(i),newcase:()=>openCase(),savecase:i=>saveCase(i),
+ addnote:addNote,close:closeM,ovl:(i,t,e)=>{if(e.target===t)closeM()},addmem:addMember,
+ delcase:(i,t)=>{if(!t.dataset.s){t.dataset.s=1;t.textContent="Tap again to confirm";return}deleteDoc(doc(db,"cases",i)).then(closeM).catch(e=>toast("Not allowed: "+e.code))},
+ rmmem:(i,t)=>{if(!t.dataset.s){t.dataset.s=1;t.textContent="Tap again to confirm";return}deleteDoc(doc(db,"members",i)).then(()=>toast("Member removed. Delete their login in the Firebase console too.")).catch(e=>toast("Not allowed: "+e.code))},
+ addt:()=>{const v=$("nt2").value.trim();if(v&&!S.titles.includes(v))saveTitles([...S.titles,v])},rmt:i=>saveTitles(S.titles.filter((x,n)=>n!==+i)),
+ pw:()=>modal('<h3>Change password</h3><label class="fld">New password<input id="npw" type="password" autocomplete="new-password"></label><div class="bar"><button class="pri" data-a="savepw">Save</button><button data-a="close">Close</button></div>'),
+ savepw:()=>{const v=$("npw").value;if(v.length<6){toast("Use at least 6 characters");return}updatePassword(auth.currentUser,v).then(()=>{toast("Password changed");closeM()}).catch(e=>toast(e.code==="auth/requires-recent-login"?"Sign out, sign in again, then retry":"Couldn’t change: "+e.code))}};
+document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.tagName==="SELECT")return;const f=ACT[t.dataset.a];if(f)f(t.dataset.i,t,e)});
+document.addEventListener("change",e=>{const t=e.target;
+ if(t.id==="fs"){S.fs=t.value;draw()}
+ if(t.dataset&&t.dataset.g==="m")updateDoc(doc(db,"members",t.dataset.i),{titles:[...document.querySelectorAll('input[data-g="m"]')].filter(x=>x.dataset.i===t.dataset.i&&x.checked).map(x=>x.value)}).then(()=>toast("Titles updated")).catch(er=>toast("Not allowed: "+er.code))});
+document.addEventListener("input",e=>{if(e.target.id==="pq"){S.pq=e.target.value;$("pl").innerHTML=ptRows()}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="lp")ACT.login()});
+</script></body></html>
