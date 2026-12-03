@@ -1,6 +1,6 @@
 {
   "projects": {
-    "firebase deploy --only hosting,firestore:rules": "dental-clinic-b3c56"
+    "default": "dental-clinic-b3c56"
   },
   "targets": {},
   "etags": {}

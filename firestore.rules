@@ -13,8 +13,9 @@ service cloud.firestore {
     match /cases/{c} {
       allow read:   if mem() && see(resource.data);
       allow create: if mem() && (adm() || (mine(request.resource.data.title) && request.resource.data.by == request.auth.uid));
-      allow update: if mem() && see(resource.data) && (adm() || mine(request.resource.data.title) || request.resource.data.title == resource.data.title);
-      allow delete: if mem() && (adm() || resource.data.by == request.auth.uid);
+      // Only an admin or the operator the visit is assigned to may change it.
+      allow update: if mem() && (adm() || resource.data.assignee == request.auth.uid);
+      allow delete: if mem() && (adm() || resource.data.assignee == request.auth.uid);
     }
   }
 }
