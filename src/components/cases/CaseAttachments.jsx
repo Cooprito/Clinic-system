@@ -209,44 +209,46 @@ export function CaseAttachments({
 
             return (
               <li className="attachment-card" key={`${attachment.url}-${index}`}>
-                <AttachmentPreview attachment={attachment} />
-
-                <div className="attachment-card__main">
-                  <div className="attachment-card__top">
-                    <Badge tone={attachment.kind === 'dicom' ? 'purple' : 'neutral'}>
-                      <Icon size={11} aria-hidden="true" />
-                      {kindLabel(attachment.kind)}
-                    </Badge>
-                    <strong>{displayName}</strong>
+                <div className="attachment-card__head">
+                  <div className="attachment-card__main">
+                    <div className="attachment-card__top">
+                      <Badge tone={attachment.kind === 'dicom' ? 'purple' : 'neutral'}>
+                        <Icon size={11} aria-hidden="true" />
+                        {kindLabel(attachment.kind)}
+                      </Badge>
+                      <strong>{displayName}</strong>
+                    </div>
+                    <span className="attachment-card__url" title={attachment.url}>
+                      {name && name !== displayName ? name : attachment.url}
+                    </span>
                   </div>
-                  <span className="attachment-card__url" title={attachment.url}>
-                    {name && name !== displayName ? name : attachment.url}
-                  </span>
+
+                  <div className="attachment-card__actions">
+                    <a
+                      className="icon-btn"
+                      href={attachment.url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      aria-label={`Open ${displayName}`}
+                      title="Open in a new tab"
+                    >
+                      <ExternalLink size={15} />
+                    </a>
+                    {!readOnly ? (
+                      <button
+                        type="button"
+                        className="icon-btn icon-btn--danger"
+                        onClick={() => handleRemoveAttachment(index)}
+                        aria-label={`Remove ${displayName}`}
+                        title="Remove attachment"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
 
-                <div className="attachment-card__actions">
-                  <a
-                    className="icon-btn"
-                    href={attachment.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    aria-label={`Open ${displayName}`}
-                    title="Open in a new tab"
-                  >
-                    <ExternalLink size={15} />
-                  </a>
-                  {!readOnly ? (
-                    <button
-                      type="button"
-                      className="icon-btn icon-btn--danger"
-                      onClick={() => handleRemoveAttachment(index)}
-                      aria-label={`Remove ${displayName}`}
-                      title="Remove attachment"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  ) : null}
-                </div>
+                <AttachmentPreview attachment={attachment} />
               </li>
             )
           })}
@@ -261,33 +263,36 @@ export function CaseAttachments({
               const Icon = KIND_ICONS[item.kind] || Paperclip
               return (
                 <li className="attachment-card attachment-card--pending" key={item.id}>
-                  <PendingPreview item={item} />
-                  <div className="attachment-card__main">
-                    <div className="attachment-card__top">
-                      <Badge tone={item.kind === 'dicom' ? 'purple' : 'accent-soft'}>
-                        <Icon size={11} aria-hidden="true" />
-                        {kindLabel(item.kind)}
-                      </Badge>
-                      <Badge tone="warning">Pending upload</Badge>
-                      <strong>{item.label || item.file.name}</strong>
+                  <div className="attachment-card__head">
+                    <div className="attachment-card__main">
+                      <div className="attachment-card__top">
+                        <Badge tone={item.kind === 'dicom' ? 'purple' : 'accent-soft'}>
+                          <Icon size={11} aria-hidden="true" />
+                          {kindLabel(item.kind)}
+                        </Badge>
+                        <Badge tone="warning">Pending upload</Badge>
+                        <strong>{item.label || item.file.name}</strong>
+                      </div>
+                      <span className="attachment-card__url" title={item.file.name}>
+                        {item.file.name}{item.file.size ? ` · ${formatBytes(item.file.size)}` : ''}
+                      </span>
                     </div>
-                    <span className="attachment-card__url" title={item.file.name}>
-                      {item.file.name}{item.file.size ? ` · ${formatBytes(item.file.size)}` : ''}
-                    </span>
+                    {!readOnly ? (
+                      <div className="attachment-card__actions">
+                        <button
+                          type="button"
+                          className="icon-btn icon-btn--danger"
+                          onClick={() => handleRemovePending(item.id)}
+                          aria-label={`Remove ${item.label || item.file.name}`}
+                          title="Remove file"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
-                  {!readOnly ? (
-                    <div className="attachment-card__actions">
-                      <button
-                        type="button"
-                        className="icon-btn icon-btn--danger"
-                        onClick={() => handleRemovePending(item.id)}
-                        aria-label={`Remove ${item.label || item.file.name}`}
-                        title="Remove file"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  ) : null}
+
+                  <PendingPreview item={item} />
                 </li>
               )
             })}
