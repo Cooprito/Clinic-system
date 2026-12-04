@@ -158,6 +158,12 @@ cases/{id}
   plan       string
   patientId  string          // patients/{id}
   pid        string          // denormalised patient file number
+  attachments Array<{
+               kind    "xray" | "intraoral" | "extraoral" | "dicom" | "other"
+               label   string   // optional caption
+               url     string   // http(s) link to the stored file or study
+               addedAt ISO string
+             }>              // max 12 per procedure
   notes      Array<{ at: ISO string, by: uid, t: string }>
   by         string          // uid
   created    string          // YYYY-MM-DD
@@ -173,7 +179,44 @@ because Firestore rules cannot filter arbitrary `where` clauses. The client data
 layer merges those subscriptions into a single de-duplicated case list.
 
 > **Spark plan friendly.** This version does not upload files, so no Firebase
-> Storage rules or billing plan upgrade are required.
+> Storage rules or billing plan upgrade are required. Images and DICOM studies
+> are stored in an external system (PACS, cloud drive, imaging portal) and the
+> procedure keeps a link to them.
+
+### Images, photos and DICOM
+
+Every procedure form has an **Images & documents** section for X-rays,
+intraoral photos, extraoral photos and DICOM studies. Each attachment stores a
+type, an optional caption, and an `http(s)` link to the file where it already
+lives.
+
+- Links only: the app never copies the file, so there is no upload size limit
+  and no Storage bucket to secure or pay for. Paste a sharing link from Google
+  Drive, the imaging system, PACS viewer, or another cloud drive.
+- **Google Drive:** paste a normal share link (`drive.google.com/file/d/…`,
+  `drive.google.com/drive/folders/…`, or a Docs/Sheets link). Drive links are
+  recognised automatically, opened in the Drive viewer, and publicly shared
+  images preview as thumbnails. Folders and Docs/Sheets open in Drive.
+  Share the file or folder as **“Anyone with the link”**, otherwise other team
+  members will see a permission error.
+- Google Drive **upload/picker integration is not included**. Doing that needs
+  a Google Cloud OAuth client and Drive API scopes in addition to the Firebase
+  project. The current link flow needs no OAuth setup.
+- DICOM studies work the same way: store the export in your PACS/imaging
+  portal (or a Drive folder) and paste the viewer link. Browsers cannot
+  reliably open raw `.dcm` files, so a viewer or exported JPEG/PNG is the
+  practical option.
+- Links are validated to start with `http://` or `https://`, so `javascript:`
+  and `data:` URLs are rejected. Duplicate links are ignored, including the
+  same Drive file pasted in different formats, and each procedure is capped at
+  12 attachments.
+- Only `http(s)` links are accepted because the metadata is shown to every team
+  member who can read the case. Do not paste links that require a password
+  inside the URL; use the normal sign-in for Drive or your imaging system.
+
+If the clinic later moves to Firebase Storage for direct uploads, the same
+`attachments` field can hold the download URL without changing the UI or the
+Firestore schema.
 
 ---
 

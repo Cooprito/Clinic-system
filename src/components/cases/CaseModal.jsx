@@ -10,6 +10,7 @@ import { useClinicData } from '../../hooks/useClinicData'
 import { useConfirm } from '../../hooks/useConfirm'
 import { useToast } from '../../hooks/useToast'
 import { addCaseNote, createCase, deleteCase, updateCase } from '../../services/cases'
+import { normalizeAttachments } from '../../utils/attachments'
 import { firebaseErrorMessage } from '../../utils/errors'
 import { canEditCase } from '../../utils/cases'
 import { titleLabel } from '../../utils/format'
@@ -17,6 +18,12 @@ import { hasErrors, validateCase } from '../../utils/validation'
 import { Button } from '../ui/Button'
 import { Field, Input, Select, Textarea } from '../ui/Field'
 import { Modal } from '../ui/Modal'
+import {
+  CaseAttachments,
+  attachmentFolderForCase,
+  hasPendingAttachments,
+  uploadPendingAttachments,
+} from './CaseAttachments'
 import { NotesTimeline } from './NotesTimeline'
 
 const EMPTY_FORM = {
@@ -29,6 +36,7 @@ const EMPTY_FORM = {
   complaint: '',
   diagnosis: '',
   plan: '',
+  attachments: [],
 }
 
 function formFromCase(caseItem) {
@@ -42,6 +50,7 @@ function formFromCase(caseItem) {
     complaint: caseItem.complaint || '',
     diagnosis: caseItem.diagnosis || '',
     plan: caseItem.plan || '',
+    attachments: normalizeAttachments(caseItem.attachments),
   }
 }
 
@@ -62,6 +71,8 @@ export function CaseModal({ open, onClose, caseItem = null, initialPatientId = '
   const [patientId, setPatientId] = useState('')
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
+  const [saveStatus, setSaveStatus] = useState('')
+  const [pendingFiles, setPendingFiles] = useState([])
   const [noteText, setNoteText] = useState('')
   const [noteSaving, setNoteSaving] = useState(false)
 
@@ -95,6 +106,8 @@ export function CaseModal({ open, onClose, caseItem = null, initialPatientId = '
 
     setErrors({})
     setSaving(false)
+    setSaveStatus('')
+    setPendingFiles([])
     setNoteText('')
     setNoteSaving(false)
     // Initialize only when the dialog opens or switches to another case.
@@ -139,19 +152,38 @@ export function CaseModal({ open, onClose, caseItem = null, initialPatientId = '
     }
 
     setSaving(true)
+    setSaveStatus('')
     try {
+      let attachments = Array.isArray(form.attachments) ? form.attachments : []
+
+      if (pendingFiles.length) {
+        const folder = attachmentFolderForCase({
+          patientName: patient.pid,
+          procedureName: form.title,
+          toothLabel: form.teeth,
+        })
+        setSaveStatus(`Uploading ${pendingFiles.length} file${pendingFiles.length === 1 ? '' : 's'}…`)
+        const uploaded = await uploadPendingAttachments(pendingFiles, { folder })
+        attachments = [...attachments, ...uploaded]
+      }
+
+      setSaveStatus(currentCase ? 'Saving changes…' : 'Saving procedure…')
+      const finalPayload = { ...payload, attachments }
+
       if (currentCase) {
-        await updateCase(currentCase.id, payload)
+        await updateCase(currentCase.id, finalPayload)
         toast.success('Procedure updated.')
       } else {
-        await createCase(payload, user.uid)
+        await createCase(finalPayload, user.uid)
         toast.success('Procedure added.')
       }
+      setPendingFiles([])
       onClose()
     } catch (error) {
       toast.error(firebaseErrorMessage(error))
     } finally {
       setSaving(false)
+      setSaveStatus('')
     }
   }
 
@@ -246,7 +278,9 @@ export function CaseModal({ open, onClose, caseItem = null, initialPatientId = '
                 variant="primary"
                 loading={saving}
               >
-                {currentCase ? 'Save changes' : 'Add procedure'}
+                {saving
+                  ? (saveStatus || 'Saving…')
+                  : (currentCase ? 'Save changes' : 'Add procedure')}
               </Button>
             ) : null}
           </div>
@@ -289,7 +323,7 @@ export function CaseModal({ open, onClose, caseItem = null, initialPatientId = '
       </div>
 
       <form id="case-form" className="form-stack" onSubmit={handleSave}>
-        <fieldset className="case-form-fields case-form-fields--plain" disabled={!canEdit}>
+        <fieldset className="case-form-fields case-form-fields--plain" disabled={!canEdit || saving}>
         {!currentCase ? (
           <Field
             label="Patient file"
@@ -455,6 +489,20 @@ export function CaseModal({ open, onClose, caseItem = null, initialPatientId = '
           />
         </Field>
         </fieldset>
+
+        <CaseAttachments
+          attachments={form.attachments}
+          onChange={(next) => updateField('attachments', next)}
+          pendingFiles={pendingFiles}
+          onPendingFilesChange={setPendingFiles}
+          patientName={patient?.pid || ''}
+          procedureName={form.title || ''}
+          toothLabel={form.teeth || ''}
+          readOnly={!canEdit || saving}
+        />
+        {saving && saveStatus ? (
+          <p className="muted-note" role="status" aria-live="polite">{saveStatus}</p>
+        ) : null}
       </form>
 
       {currentCase ? (
@@ -502,3 +550,4 @@ export function CaseModal({ open, onClose, caseItem = null, initialPatientId = '
     </Modal>
   )
 }
+

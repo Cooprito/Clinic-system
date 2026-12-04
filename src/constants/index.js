@@ -49,6 +49,20 @@ export const TERMINAL_STATUSES = ['Completed']
 
 export const PRIORITIES = ['Routine', 'Urgent']
 
+export const ATTACHMENT_KINDS = [
+  { value: 'xray', label: 'X-ray', hint: 'Radiograph, OPG, bitewing or CBCT' },
+  { value: 'intraoral', label: 'Intraoral photo', hint: 'Photo taken inside the mouth' },
+  { value: 'extraoral', label: 'Extraoral photo', hint: 'Photo of the face or smile' },
+  { value: 'dicom', label: 'DICOM study', hint: 'Link to a study in your imaging system' },
+  { value: 'other', label: 'Other', hint: 'Any other image or document' },
+]
+
+export const ATTACHMENT_KIND_VALUES = ATTACHMENT_KINDS.map((entry) => entry.value)
+
+export const MAX_CASE_ATTACHMENTS = 12
+export const MAX_ATTACHMENT_LABEL_LENGTH = 120
+export const MAX_ATTACHMENT_URL_LENGTH = 2048
+
 export const SEXES = ['Female', 'Male']
 
 export const STATUS_TONES = {

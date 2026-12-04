@@ -3,6 +3,7 @@ import {
   CalendarDays,
   ChevronRight,
   Lock,
+  Paperclip,
   UserRound,
 } from 'lucide-react'
 import {
@@ -21,6 +22,9 @@ export function CaseCard({ caseItem, patient, membersById, onOpen, readOnly = fa
   const pid = patient?.pid || caseItem.pid || 'Patient'
   const summary = caseItem.diagnosis || caseItem.complaint || caseItem.plan
   const overdue = Boolean(caseItem.nextVisit) && isPastDate(caseItem.nextVisit)
+  const attachmentCount = Array.isArray(caseItem.attachments)
+    ? caseItem.attachments.length
+    : 0
 
   return (
     <button
@@ -71,6 +75,12 @@ export function CaseCard({ caseItem, patient, membersById, onOpen, readOnly = fa
               No next visit set
             </span>
           )}
+          {attachmentCount ? (
+            <span className="case-card__meta-item case-card__meta-item--muted">
+              <Paperclip size={14} aria-hidden="true" />
+              {attachmentCount} attachment{attachmentCount === 1 ? '' : 's'}
+            </span>
+          ) : null}
         </span>
       </span>
 

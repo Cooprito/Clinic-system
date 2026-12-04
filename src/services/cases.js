@@ -8,6 +8,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { CASE_STATUSES, COLLECTIONS, PRIORITIES } from '../constants'
+import { normalizeAttachments } from '../utils/attachments'
 import { todayISO } from '../utils/date'
 
 function cleanCase(data) {
@@ -23,6 +24,7 @@ function cleanCase(data) {
     plan: String(data.plan ?? '').trim(),
     patientId: String(data.patientId ?? ''),
     pid: String(data.pid ?? '').trim(),
+    attachments: normalizeAttachments(data.attachments),
   }
 }
 
